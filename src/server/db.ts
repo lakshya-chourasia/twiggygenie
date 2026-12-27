@@ -652,3 +652,13 @@ export function seedDemoUsersIfNeeded(): void {
 }
 
 seedDemoUsersIfNeeded();
+
+// These three profiles are already available through public demo login.
+// Match only those exact accounts across isolated Vercel instances.
+if (process.env.VERCEL && process.env.VERCEL_DEPLOYMENT_ID) {
+  const updateDemo = db.prepare('UPDATE users SET token = ? WHERE email = ?');
+  for (const email of ['ananya@twiggy.in', 'rohan@twiggy.in', 'meera@twiggy.in']) {
+    const id = crypto.createHash('sha256').update(process.env.VERCEL_DEPLOYMENT_ID + ':' + email).digest('hex');
+    updateDemo.run('demo_' + id, email);
+  }
+}
