@@ -46,3 +46,47 @@
 .basket-jump{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#22201b;color:white;z-index:25;white-space:nowrap;padding:11px 20px;border-radius:24px;font-weight:600;font-size:14px}
 @media(max-width:1023px){main:has(#basket){padding-bottom:80px}.basket-jump:has(+ main #basket:target){display:none}}
 @media(max-width:640px){header>div:first-child{gap:6px;padding-inline:12px}.brand-mark{width:30px;height:30px;margin-right:5px}main:has(#basket){padding:10px 8px 76px}.genie-panel>div:first-child{padding:10px;gap:7px}.genie-panel>div:first-child button,.genie-panel select{padding-inline:6px;font-size:11px}.genie-panel [data-testid=chat-feed]{padding:10px}.flavours{gap:6px}.flavours span{font-size:11px;padding:8px 3px;justify-content:center}.flavours b{display:none}.feast{padding:18px 14px}.feast p{font-size:11px}.genie-panel form{padding:8px}.genie-panel form input{font-size:16px}.genie-panel{height:calc(100dvh - 140px)}}
+
+
+/* Keep the composer accessible while the feed scrolls independently. */
+.genie-panel {
+  height: calc(100dvh - 10rem);
+  min-height: 26rem;
+}
+.genie-panel > :not([data-testid="chat-feed"]) { flex-shrink: 0 }
+.genie-panel [data-testid="chat-feed"] { min-height: 0; overflow-anchor: none }
+main { overflow-wrap: anywhere }
+main :where(.grid, .flex) > * { min-width: 0 }
+main :is(input, select, textarea) { max-width: 100% }
+header > div:first-child, header nav { flex-wrap: wrap }
+header nav[aria-label="Mobile navigation"] { row-gap: 4px }
+.fixed.inset-0.z-50 { overflow-y: auto; align-items: safe center }
+
+@media (max-width: 1023px) {
+  header > div:first-child { gap: 10px }
+  header nav[aria-label="Primary navigation"] { gap: 12px }
+  .genie-panel { height: calc(100dvh - 11rem) }
+  .basket-jump { bottom: max(12px, env(safe-area-inset-bottom)) }
+  main:has(#basket) { padding-bottom: calc(80px + env(safe-area-inset-bottom)) }
+}
+@media (max-width: 767px) {
+  header nav button { padding-inline: clamp(3px, 1.5vw, 10px) }
+  main:has(#basket) { padding-top: 10px }
+  .genie-panel { height: calc(100dvh - 8rem) }
+  .basket-jump + main .genie-panel { height: calc(100dvh - 11.5rem) }
+  input, textarea { font-size: 16px }
+}
+@media (max-width: 380px) {
+  header > div:first-child button { font-size: 14px }
+  header > div:first-child > div button { padding-inline: 8px; font-size: 12px }
+  .genie-panel form button[type="submit"] { padding-inline: 9px }
+  .flavours { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-height: 580px) {
+  header.sticky, main .lg\:sticky { position: static }
+  .basket-jump { position: static; transform: none; width: fit-content; margin: 8px auto; display: block }
+}
+@media (min-width: 1024px) {
+  .basket-jump { display: none }
+  .genie-panel { height: calc(100dvh - 7.5rem) }
+}
