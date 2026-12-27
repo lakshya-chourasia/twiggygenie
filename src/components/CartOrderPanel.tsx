@@ -33,6 +33,7 @@ export function CartOrderPanel({
   onOpenGroupOrder,
 }: CartOrderPanelProps) {
   const [preview, setPreview] = useState<OrderPreview | null>(null);
+  const [challenged, setChallenged] = useState(false);
   const [confirmAbove2000, setConfirmAbove2000] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -73,6 +74,7 @@ export function CartOrderPanel({
     try {
       const res = await api.previewOrder(token);
       setPreview(res);
+      setChallenged(false);
       setConfirmAbove2000(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to preview order.');
@@ -96,6 +98,7 @@ export function CartOrderPanel({
       const updatedCart = await api.getCart(token);
       onCartUpdated(updatedCart);
     } catch (err) {
+      if (preview.requires_high_value_confirmation && err instanceof Error && err.message.includes('exceeds ₹2,000')) setChallenged(true);
       setError(err instanceof Error ? err.message : 'Order failed.');
     } finally {
       setBusy(false);
@@ -275,7 +278,7 @@ export function CartOrderPanel({
                   <span className="font-mono text-[#6B655D]">{preview.confirmation_id}</span>
                 </div>
 
-                {preview.requires_high_value_confirmation && (
+                {challenged && (
                   <label className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950 cursor-pointer">
                     <input
                       type="checkbox"
@@ -300,7 +303,7 @@ export function CartOrderPanel({
                   <button
                     type="button"
                     disabled={
-                      busy || (preview.requires_high_value_confirmation && !confirmAbove2000)
+                      busy || (challenged && !confirmAbove2000)
                     }
                     onClick={() => void handlePlaceOrder()}
                     className="flex-1 rounded-lg bg-[#1A1816] px-3 py-2 text-xs font-semibold text-white hover:bg-[#332F2B] disabled:opacity-50"

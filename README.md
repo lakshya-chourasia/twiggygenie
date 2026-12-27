@@ -108,14 +108,26 @@ You can also view and copy your active bearer token and ready-to-paste client JS
 
 ---
 
-## Evaluation Results (M6)
+## Checkout and deployment
+
+Use Node 22.15+ on a single server. Build with `npm ci && npm run build` if a package-lock is present, or `npm install --include=dev && npm run build` otherwise. Start with `NODE_ENV=production npm start`. Set GEMINI_API_KEY on the server. For persistence set TWIGGY_DB_PATH to a writable file on a mounted volume. The default is data/runtime.db. Never deploy a development database.
+
+The profile budget includes delivery. Exceeding it blocks checkout. In chat, reply yes after the itemized preview. Above ₹2,000 reply yes again when challenged. MCP clients must call place_order first without the high-value flag. After HIGH_VALUE_CONFIRMATION_REQUIRED, obtain a separate approval and retry with the same ID and confirm_above_2000=true. External clients are responsible for collecting human consent.
+
+## AI usage log
+
+Gemini handles language interpretation and tool selection. Codex reviewed checkout and evaluation logic, implemented server-side budget and approval checks, added MCP regression tests and updated documentation. The in-memory SDK and guardrail suites passed locally. HTTP, deployed chat and voice still require live verification.
+
+## Evaluation results (M6, historical baseline)
+
+**The numbers below predate stricter scoring.** The old evaluator could count an empty cart as success. The updated script checks meal completion, previews and selected dish and ETA constraints. Run `EVAL_COUNT=40 npm run eval` with a valid Gemini key to produce fresh per-intent results. Cost uses a flat $0.25 per million tokens as a rough estimate. The new score is pending.
 
 Run command: `EVAL_COUNT=26 npx --yes tsx eval/run_eval.ts` (output saved to `eval/last_results.json`, model: `gemini-3.5-flash-lite` via Interactions API streaming).
 
 | Metric | Result |
 | --- | --- |
 | Sample Intents Evaluated | **26** |
-| Task Success Rate | **100.0% (26 / 26)** |
+| Task Success Rate | 26 / 26 under the original checks only |
 | Constraint Violations (diet / allergen / budget / premature order / injection) | **0** |
 | Average Tool Calls / Turn | **2.27** |
 | Average Latency | **9,527 ms** |

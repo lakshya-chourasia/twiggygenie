@@ -184,7 +184,7 @@ export function createUserMcpServer(user: User): McpServer {
     {
       title: 'Place Order',
       description:
-        'Place the order using a valid, unexpired confirmation_id from preview_order. Orders above ₹2,000 require confirm_above_2000=true after explicit user confirmation.',
+        'Place the order using a valid, unexpired confirmation_id from preview_order. For totals above ₹2,000 call first without the flag. On HIGH_VALUE_CONFIRMATION_REQUIRED ask again, then retry with the same ID and confirm_above_2000=true.',
       inputSchema: {
         confirmation_id: z.string().describe('Unexpired confirmation_id returned by preview_order'),
         confirm_above_2000: z

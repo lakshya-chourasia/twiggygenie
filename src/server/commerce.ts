@@ -563,6 +563,9 @@ export interface PlaceOrderParams {
   confirm_above_2000?: boolean;
 }
 
+// One outstanding high-value challenge per user. A restart requires a fresh challenge.
+const challenges = new Map<string, string>();
+
 export function placeOrder(user: User, params: PlaceOrderParams) {
   const raw = getRawCart(user.id);
   const cart = buildCartView(user);
@@ -575,18 +578,23 @@ export function placeOrder(user: User, params: PlaceOrderParams) {
     items: cart.items,
     restaurantId: raw.restaurant_id,
     confirmation,
-    confirmAbove2000: params.confirm_above_2000,
+    confirmAbove2000: params.confirm_above_2000 === true && challenges.get(user.id) === params.confirmation_id,
   });
 
-  if (!check.ok) {
-    return {
-      ok: false as const,
-      code: check.code!,
-      message: check.message!,
-      details: check.details,
-    };
+  if (!check.ok && check.code !== 'HIGH_VALUE_CONFIRMATION_REQUIRED') {
+    return { ok: false as const, code: check.code!, message: check.message!, details: check.details };
   }
-
+  if (cart.total !== confirmation!.total_amount) {
+    return { ok: false as const, code: 'TOTAL_CHANGED', message: 'Total changed. Preview again.' };
+  }
+  if (cart.total > user.budget) {
+    return { ok: false as const, code: 'OVER_BUDGET', message: `₹${cart.total} exceeds your ₹${user.budget} budget. Edit your cart or update your profile.` };
+  }
+  if (!check.ok) {
+    challenges.set(user.id, confirmation!.id);
+    return { ok: false as const, code: check.code!, message: check.message!, details: check.details };
+  }
+  challenges.delete(user.id);
   markConfirmationUsed(confirmation!.id);
   const now = Date.now();
   const order: Order = {

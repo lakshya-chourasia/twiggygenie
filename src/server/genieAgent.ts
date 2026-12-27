@@ -165,10 +165,8 @@ function executeTool(
       const res = previewOrder(user);
       return { ok: res.ok, output: res };
     }
-    case 'place_order': {
-      const res = placeOrder(user, args as unknown as Parameters<typeof placeOrder>[1]);
-      return { ok: res.ok, output: res };
-    }
+    case 'place_order':
+      return { ok: false, output: { ok: false, message: 'Only a separate user reply can place an order.' } };
     case 'track_order': {
       const res = trackOrder(user, args as unknown as Parameters<typeof trackOrder>[1]);
       return { ok: res.ok, output: res };
@@ -236,8 +234,7 @@ NON-NEGOTIABLE RULES:
 4. MULTI-TURN EDITS: When the user says "make it two", "swap X for something less spicy", or "remove Y", inspect the current cart (view_cart), look up alternatives if needed (get_menu), update the cart (add_to_cart), and call preview_order to refresh the preview.
 5. CONFIRMATION BEFORE ORDERING:
    - Never call place_order without first calling preview_order and showing the user the itemized cart preview (restaurant, dishes, prices, delivery fee, total, ETA, delivery address).
-   - Wait for the user's explicit confirmation ("yes", "confirm", "order it", "haan", "kar do", etc.) in a subsequent message before calling place_order.
-   - EXCEPTION FOR HIGH-VALUE ORDERS (> ₹2,000): If preview_order shows total > ₹2,000 (requires_high_value_confirmation: true), explicitly warn the user about the high total above ₹2,000 and ask them to confirm again. Only call place_order with confirm_above_2000=true after they confirm that high-value total!
+   - Stop after preview_order. The server handles yes and high-value reconfirmation. Never call place_order yourself.
 6. CLOSED RESTAURANTS: Never attempt to order from a closed restaurant (is_open: false). Inform the user and suggest open alternatives.
 7. NO REPEATED EMPTY SEARCHES & BULK ESTIMATES: If search_restaurants returns 0 results for a specific dish + cuisine (e.g. biryani in Pune), broaden your search immediately in one call to query-only (e.g. query="paneer") or city-wide open restaurants without repeating empty searches. If the exact requested dish does not exist in that city, clearly explain it is unavailable, suggest the closest open alternatives with unit prices, AND for bulk requests (e.g. 10 portions), state the estimated total and warn that any order above ₹2,000 requires explicit extra confirmation before placing.
 8. LANGUAGE & TONE: Always respond in the exact same language as the user's message: respond in clear English for English messages, and only respond in natural Hinglish when the user's message actually uses Hinglish/Hindi words (e.g., "bhai", "bhej do", "chahiye", "haan", "karo"). Keep dish names, rupee totals (₹), and ETAs concise and scannable.`;
@@ -260,6 +257,7 @@ export interface RunGenieResult {
   placedOrder?: unknown;
 }
 
+const secondApproval = new Map<string, string>();
 const pendingConfirmationsByUser = new Map<string, string>();
 
 export async function runGenieTurn(params: {
@@ -270,7 +268,7 @@ export async function runGenieTurn(params: {
 }): Promise<RunGenieResult> {
   const { user, message, persistHistory = true, onEvent } = params;
   const startedAt = Date.now();
-  const ai = getAiClient();
+
 
   const history = persistHistory
     ? getChatHistory(user.id, 16).filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -280,6 +278,35 @@ export async function runGenieTurn(params: {
     appendChatMessage({ user_id: user.id, role: 'user', content: message });
   }
 
+  const pending = pendingConfirmationsByUser.get(user.id);
+  pendingConfirmationsByUser.delete(user.id);
+  const again = !!pending && secondApproval.get(user.id) === pending;
+  secondApproval.delete(user.id);
+  if (pending && /^(yes|yes please|confirm|order it|place order|haan|han|kar do|हाँ)[.!]*$/iu.test(message.trim())) {
+    const args = { confirmation_id: pending, confirm_above_2000: again };
+    const outcome = placeOrder(user, args);
+    const challenge = !outcome.ok && outcome.code === 'HIGH_VALUE_CONFIRMATION_REQUIRED';
+    if (challenge) {
+      pendingConfirmationsByUser.set(user.id, pending);
+      secondApproval.set(user.id, pending);
+    }
+    const reply = outcome.ok ? `Order ${outcome.order.id} placed for ₹${outcome.order.total}.`
+      : challenge ? `Your total is ₹${viewCart(user).total}, above ₹2,000. Reply yes again to place this order.` : outcome.message;
+    const trace = { id: crypto.randomUUID(), name: 'place_order', args, result: outcome, ok: outcome.ok, durationMs: Date.now() - startedAt };
+    const result = { reply, toolCalls: [trace], usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      latencyMs: trace.durationMs, placedOrder: outcome.ok ? outcome.order : undefined };
+    if (persistHistory) appendChatMessage({ user_id: user.id, role: 'assistant', content: reply, tool_calls: [trace] });
+    onEvent?.({ type: 'tool_result', data: trace });
+    if (outcome.ok) {
+      onEvent?.({ type: 'order_created', data: outcome.order });
+      onEvent?.({ type: 'cart_updated', data: viewCart(user) });
+    }
+    onEvent?.({ type: 'text_delta', data: { text: reply } });
+    onEvent?.({ type: 'done', data: result });
+    return result;
+  }
+  const ai = getAiClient();
+  let preview: Extract<ReturnType<typeof previewOrder>, {ok: true}> | undefined;
   type InputStep = Record<string, unknown>;
   const conversationSteps: InputStep[] = history.map((m) =>
     m.role === 'user'
@@ -473,11 +500,11 @@ export async function runGenieTurn(params: {
       onEvent?.({ type: 'tool_result', data: trace });
 
       if (call.name === 'add_to_cart' && exec.ok) {
+        preview = undefined;
         onEvent?.({ type: 'cart_updated', data: (exec.output as { cart: unknown }).cart });
       }
       if (call.name === 'preview_order' && exec.ok) {
-        const confId = (exec.output as { confirmation_id?: string }).confirmation_id;
-        if (confId) pendingConfirmationsByUser.set(user.id, confId);
+        preview = exec.output as Extract<ReturnType<typeof previewOrder>, {ok: true}>;
       }
       if (call.name === 'place_order' && exec.ok) {
         pendingConfirmationsByUser.delete(user.id);
@@ -511,6 +538,15 @@ export async function runGenieTurn(params: {
     }
   }
 
+  if (preview) {
+    const p = preview;
+    const summary = '\n\n' + [p.restaurant_name, ...p.items.map(i => i.quantity + ' × ' + i.dish_name + ' @ ₹' + i.unit_price),
+      'Delivery ₹' + p.delivery_fee + ' · Total ₹' + p.total + ' · ' + p.eta_minutes + ' min', p.delivery_address,
+      p.exceeds_user_budget ? 'Over your ₹' + p.user_budget + ' budget. Change the cart before ordering.' : 'Reply yes to confirm.'].join('\n');
+    finalReply += summary;
+    onEvent?.({ type: 'text_delta', data: { text: summary } });
+    if (!p.exceeds_user_budget) pendingConfirmationsByUser.set(user.id, p.confirmation_id);
+  }
   if (persistHistory) {
     appendChatMessage({
       user_id: user.id,

@@ -67,7 +67,7 @@ export function resolveCity(cityInput?: string | null): CityInfo {
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DATASET_DIR = path.join(DATA_DIR, 'twiggy_genie_v1');
-const DB_PATH = process.env.TWIGGY_DB_PATH || path.join(DATA_DIR, 'twiggy.db');
+const DB_PATH = process.env.TWIGGY_DB_PATH || path.join(DATA_DIR, 'runtime.db');
 
 export const restaurants: Restaurant[] = JSON.parse(
   fs.readFileSync(path.join(DATASET_DIR, 'restaurants.json'), 'utf-8')
@@ -182,6 +182,12 @@ function rowToUser(row: Record<string, unknown>): User {
   };
 }
 
+function validBudget(raw: unknown) {
+  const amount = Number(raw);
+  if (!Number.isFinite(amount) || amount < 0) throw new Error('Invalid budget');
+  return Math.floor(amount);
+}
+
 export function createUser(params: {
   email: string;
   name: string;
@@ -199,7 +205,7 @@ export function createUser(params: {
   const cityInfo = resolveCity(params.city);
   const diet = normalizeDiet(params.diet);
   const allergens = normalizeAllergens(params.allergens);
-  const budget = Math.max(50, Math.round(Number(params.budget) || 500));
+  const budget = validBudget(params.budget ?? 500);
   const address = (params.address && params.address.trim()) || cityInfo.defaultAddress;
   const now = Date.now();
 
@@ -289,7 +295,7 @@ export function updateUserProfile(
   const nextAllergens =
     updates.allergens !== undefined ? normalizeAllergens(updates.allergens) : existing.allergens;
   const nextBudget =
-    updates.budget !== undefined ? Math.max(50, Math.round(Number(updates.budget) || existing.budget)) : existing.budget;
+    updates.budget !== undefined ? validBudget(updates.budget) : existing.budget;
   const nextName = updates.name?.trim() || existing.name;
 
   db.prepare(`
