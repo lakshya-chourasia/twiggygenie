@@ -157,7 +157,6 @@ export function GenieChatPanel({
   const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
   const [loadingAudioMsgId, setLoadingAudioMsgId] = useState<string | null>(null);
 
-  const endRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -183,10 +182,6 @@ export function GenieChatPanel({
       mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingText, liveTraces]);
 
   const speakMessage = async (msgId: string, text: string) => {
     if (playingMsgId === msgId) {
@@ -571,7 +566,6 @@ export function GenieChatPanel({
           </div>
         )}
 
-        <div ref={endRef} />
       </div>
 
       {/* Composer */}
