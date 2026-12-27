@@ -2,6 +2,10 @@
 
 Twiggy Genie connects Twiggy's 6-city food commerce catalog (120 restaurants, 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Pune, and Chennai) to any MCP-compatible assistant (Claude Desktop, Cursor, MCP Inspector) as well as Twiggy's own streaming Genie web agent.
 
+## Hosted demo
+
+[Open Twiggy Genie](https://twiggygenie-ashen.vercel.app). Without GEMINI_API_KEY, search by dish name, send `add D0001` for a listed dish, then confirm with `yes`. This mode does not support full natural language or Gemini voice. Vercel stores SQLite in /tmp per instance. Non-demo sessions, carts, confirmations and orders may be lost across requests. For reliable end-to-end testing, use the single-server setup below.
+
 ## Key Capabilities
 
 ### Core Requirements (M1–M6)
@@ -59,9 +63,9 @@ Twiggy Genie connects Twiggy's 6-city food commerce catalog (120 restaurants, 3,
    ```
 
 Demo accounts pre-seeded on startup:
-- `ananya@twiggy.in` / `twiggy123` (Bengaluru, `veg`, allergen `peanut`, budget `₹400`)
-- `rohan@twiggy.in` / `twiggy123` (Mumbai, `nonveg`, allergen `shellfish`, budget `₹600`)
-- `meera@twiggy.in` / `twiggy123` (Delhi, `jain`, allergen `gluten`, budget `₹500`)
+- `ananya@twiggy.in` / `twiggy-demo-user` (Bengaluru, `veg`, allergen `peanut`, budget `₹500`)
+- `rohan@twiggy.in` / `twiggy-demo-user` (Mumbai, `nonveg`, allergen `shellfish`, budget `₹800`)
+- `meera@twiggy.in` / `twiggy-demo-user` (Delhi, `jain`, allergen `gluten`, budget `₹600`)
 
 ---
 

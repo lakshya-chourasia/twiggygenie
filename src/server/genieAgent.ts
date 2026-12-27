@@ -474,11 +474,11 @@ export async function runGenieTurn(params: {
     }
     if (!finalReply) {
       const query = message.replace(/^(find|search|show me|order|get me)\s+/i,'').trim();
-      const args = {query,only_open:true,max_price:user.budget};
+      const args = {query,only_open:true,max_price:user.budget,limit:50};
       const result = searchRestaurants(user,args);
       trace('search_restaurants',args,result,true);
-      const choices = result.restaurants.flatMap(r=>r.sample_matching_dishes).slice(0,5);
-      finalReply = 'Basic mode · Search by dish name, type “add D0001” with a listed ID, or type “cart”.\n' +
+      const choices = result.restaurants.flatMap(r=>r.sample_matching_dishes).filter(d=>d.name.toLowerCase().includes(query.toLowerCase())).slice(0,5);
+      finalReply = 'Basic mode · Search by dish name, type “add” followed by a listed ID, or type “cart”.\n' +
         (choices.map(d=>d.id+' · '+d.name+' · ₹'+d.price).join('\n') || 'No match. Try another dish or browse the menu.');
     }
     onEvent?.({type:'text_delta',data:{text:finalReply}});

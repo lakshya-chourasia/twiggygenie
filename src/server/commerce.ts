@@ -88,7 +88,7 @@ export function searchRestaurants(user: User, params: SearchRestaurantsParams = 
     const menu = dishesByRestaurantId.get(r.id) ?? [];
 
     const safeDishes = menu.filter((d) => {
-      if (!isDietCompatible(effectiveDiet, d)) return false;
+      if (!isDietCompatible(user.diet, d) || !isDietCompatible(effectiveDiet, d)) return false;
       if (findAllergenConflicts(user.allergens, d.allergens).length > 0) return false;
       if (params.max_price !== undefined && d.price > params.max_price) return false;
       const eta = calculateEtaMinutes(d.prep_minutes, travelMinutes);
@@ -96,14 +96,10 @@ export function searchRestaurants(user: User, params: SearchRestaurantsParams = 
       return true;
     });
 
-    const queryMatchedDishes = query
-      ? safeDishes.filter(
-          (d) =>
-            d.name.toLowerCase().includes(query) ||
-            r.name.toLowerCase().includes(query) ||
-            r.cuisine.toLowerCase().includes(query)
-        )
-      : safeDishes;
+    const dishMatches = query ? safeDishes.filter(d => d.name.toLowerCase().includes(query)) : safeDishes;
+    const queryMatchedDishes = query && !dishMatches.length &&
+      (r.name.toLowerCase().includes(query) || r.cuisine.toLowerCase().includes(query))
+      ? safeDishes : dishMatches;
 
     if (query) {
       const restaurantNameMatch =
