@@ -1,0 +1,22 @@
+{
+  "framework": "vite",
+  "installCommand": "npm install --include=dev",
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "{build/backend.mjs,data/twiggy_genie_v1/*.json}",
+      "maxDuration": 120
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    }
+  ]
+}

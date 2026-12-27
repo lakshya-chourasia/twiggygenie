@@ -305,7 +305,7 @@ export async function runGenieTurn(params: {
     onEvent?.({ type: 'done', data: result });
     return result;
   }
-  const ai = getAiClient();
+
   let preview: Extract<ReturnType<typeof previewOrder>, {ok: true}> | undefined;
   type InputStep = Record<string, unknown>;
   const conversationSteps: InputStep[] = history.map((m) =>
@@ -337,6 +337,7 @@ export async function runGenieTurn(params: {
     sysInst: string,
     withTools: boolean
   ) {
+    const ai = getAiClient();
     let lastErr: Error | null = null;
     for (const attempt of MODEL_ATTEMPTS) {
       if (attempt.waitBeforeMs > 0) {
@@ -451,7 +452,37 @@ export async function runGenieTurn(params: {
   }
 
   const MAX_ROUNDS = 8;
-  for (let round = 0; round < MAX_ROUNDS; round++) {
+  if (!process.env.GEMINI_API_KEY) {
+    const trace = (name: string, args: Record<string, unknown>, result: unknown, ok: boolean) => {
+      const entry = { id: crypto.randomUUID(), name, args, result, ok, durationMs: 0 };
+      allToolCalls.push(entry);
+      onEvent?.({type:'tool_result',data:entry});
+    };
+    const add = message.trim().match(/^add (D\d{4})(?: x?(\d+))?$/i);
+    if (add) {
+      const args = {dish_id:add[1].toUpperCase(),quantity:Number(add[2] || 1)};
+      const result = addToCart(user,args);
+      trace('add_to_cart',args,result,result.ok);
+      if (!result.ok) finalReply = result.message;
+      else onEvent?.({type:'cart_updated',data:viewCart(user)});
+    }
+    if (!finalReply && (add || /^(preview|checkout|view cart|cart)$/i.test(message.trim()))) {
+      const result = previewOrder(user);
+      trace('preview_order',{},result,result.ok);
+      if (result.ok) { preview = result; finalReply = 'Review your cart below.'; }
+      else finalReply = result.message;
+    }
+    if (!finalReply) {
+      const query = message.replace(/^(find|search|show me|order|get me)\s+/i,'').trim();
+      const args = {query,only_open:true,max_price:user.budget};
+      const result = searchRestaurants(user,args);
+      trace('search_restaurants',args,result,true);
+      const choices = result.restaurants.flatMap(r=>r.sample_matching_dishes).slice(0,5);
+      finalReply = 'Basic mode · Search by dish name, type “add D0001” with a listed ID, or type “cart”.\n' +
+        (choices.map(d=>d.id+' · '+d.name+' · ₹'+d.price).join('\n') || 'No match. Try another dish or browse the menu.');
+    }
+    onEvent?.({type:'text_delta',data:{text:finalReply}});
+  } else for (let round = 0; round < MAX_ROUNDS; round++) {
     const systemInstruction = buildSystemInstruction(
       user,
       pendingConfirmationsByUser.get(user.id)

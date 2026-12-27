@@ -67,7 +67,7 @@ export function resolveCity(cityInput?: string | null): CityInfo {
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DATASET_DIR = path.join(DATA_DIR, 'twiggy_genie_v1');
-const DB_PATH = process.env.TWIGGY_DB_PATH || path.join(DATA_DIR, 'runtime.db');
+const DB_PATH = process.env.TWIGGY_DB_PATH || path.join(process.env.VERCEL ? '/tmp' : DATA_DIR, 'runtime.db');
 
 export const restaurants: Restaurant[] = JSON.parse(
   fs.readFileSync(path.join(DATASET_DIR, 'restaurants.json'), 'utf-8')
