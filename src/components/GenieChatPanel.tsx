@@ -115,7 +115,8 @@ function FormattedMessage({ content }: { content: string }) {
   return (
     <div className="space-y-1.5">
       {lines.map((line, i) => {
-        const trimmed = line.trim();
+        const trimmed = line.trim().replace(/^\*\s+/, '- ').replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '$1');
+        if (/^#{1,5} /.test(trimmed)) return <h3 key={i} className="mt-4 text-base font-bold">{renderInlineBold(trimmed.replace(/^#+ /,''))}</h3>;
         if (!trimmed) {
           return <div key={i} className="h-1" />;
         }
@@ -224,13 +225,10 @@ export function GenieChatPanel({
 
   const mealtime = getMealtimeSuggestion();
 
-  const starterPrompts = [
-    mealtime.prompt,
-    ...(favoriteRestaurant
-      ? [`Order my usual from ${favoriteRestaurant}`]
-      : []),
-    'Bhai, ₹300 ke andar spicy dinner bhejo, bina peanut',
-    'Order from Dosa Junction 7, whatever they recommend',
+  const starters = [
+    ['Biryani', 'cuisine_biryani_1797832975852', 'Find a biryani within my budget'],
+    ['Street food', 'cuisine_chaat_1797832978715', 'Show me chaat nearby'],
+    ['Desserts', 'cuisine_desserts_1797832978890', 'Find a dessert within my budget']
   ];
 
   const sendMessage = async (textToSend: string) => {
@@ -389,12 +387,12 @@ export function GenieChatPanel({
   return (
     <section
       aria-label="Genie ordering assistant"
-      className="flex flex-col rounded-xl border border-[#E5E1D8] bg-white h-[calc(100dvh-160px)] min-h-[460px] lg:h-[calc(100vh-120px)]"
+      className="genie-panel flex flex-col rounded-xl border border-[#E5E1D8] bg-white h-[calc(100dvh-160px)] min-h-[460px] lg:h-[calc(100vh-120px)]"
     >
       {/* Top context bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] px-5 py-3.5">
         <div>
-          <h1 className="font-display text-lg font-bold text-[#1A1816]">Genie Ordering Desk</h1>
+          <h1 className="font-display text-lg font-bold text-[#1A1816]">Genie Chat</h1>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#6B655D]">
             <span>{user.city}</span>
             <span aria-hidden="true">·</span>
@@ -458,29 +456,19 @@ export function GenieChatPanel({
       {/* Chat message feed */}
       <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5" data-testid="chat-feed">
         {messages.length === 0 && !isStreaming && (
-          <div className="mx-auto max-w-xl py-8">
-            <p className="text-xs font-medium text-[#E85D04]">{mealtime.heading}</p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#1A1816] text-balance">
-              What are you craving in {user.city}, {user.name.split(' ')[0]}?
-            </h2>
-            <p className="mt-2 text-sm text-[#6B655D] leading-relaxed">
-              Ask in English or Hinglish. Genie checks menus, calculates live delivery ETAs,
-              blocks unsafe allergens or non-matching diets in code, and previews your cart before
-              placing any order.
-            </p>
-
-            <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {starterPrompts.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => void sendMessage(prompt)}
-                  className="rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] p-3.5 text-left text-xs font-medium text-[#1A1816] transition-colors hover:border-[#E85D04] hover:bg-white leading-relaxed"
-                >
-                  {prompt}
-                </button>
-              ))}
+          <div className="welcome">
+            <div className="feast">
+              <span>{mealtime.heading} · {user.city}</span>
+              <h2>What are you<br/>craving, {user.name.split(' ')[0]}?</h2>
+              <p>Tell me in English or Hinglish.</p>
             </div>
+            <div className="picks"><h3>Explore the menu</h3><button onClick={()=>void sendMessage(mealtime.prompt)}>Surprise me ↗</button></div>
+            <div className="flavours">{starters.map(([label,img,prompt])=>
+              <button key={label} onClick={()=>void sendMessage(prompt)}>
+                <img src={'/src/assets/images/'+img+'.jpg'} alt="" />
+                <span>{label} <b>↗</b></span>
+              </button>)}</div>
+            {favoriteRestaurant && <button className="usual" onClick={()=>void sendMessage('Show me my usual from '+favoriteRestaurant)}>My usual from {favoriteRestaurant} →</button>}
           </div>
         )}
 
@@ -620,7 +608,7 @@ export function GenieChatPanel({
                 ? 'Listening... click mic when finished speaking'
                 : isTranscribing
                   ? 'Transcribing voice order...'
-                  : "Ask Genie in English or Hinglish, or reply 'yes' to confirm..."
+                  : "What would you like to eat?"
             }
             disabled={isStreaming || isTranscribing}
             className="h-10 min-w-0 flex-1 rounded-lg border border-[#E5E1D8] bg-white px-3.5 text-sm text-[#1A1816] placeholder:text-[#8E887E] focus:border-[#E85D04] focus:outline-none disabled:opacity-60"

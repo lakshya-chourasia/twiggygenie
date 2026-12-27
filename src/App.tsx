@@ -144,6 +144,8 @@ export default function App() {
         onOpenAuth={() => setAuthModalOpen(true)}
       />
 
+      {!groupId && (activeTab === 'chat' || activeTab === 'browse') && !!cart?.items.length &&
+        <a className="basket-jump lg:hidden" href="#basket">View cart · {cart.item_count} · ₹{cart.total} ↓</a>}
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         {groupId ? (
           <GroupOrderView
@@ -157,7 +159,7 @@ export default function App() {
           />
         ) : activeTab === 'chat' ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-8">
+            <div className="min-w-0 lg:col-span-8">
               <GenieChatPanel
                 token={token}
                 user={user}
@@ -184,7 +186,7 @@ export default function App() {
           </div>
         ) : activeTab === 'browse' ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-8">
+            <div className="min-w-0 lg:col-span-8">
               <BrowseCatalogView token={token} user={user} onCartUpdated={setCart} />
             </div>
             <div className="lg:col-span-4 lg:sticky lg:top-20">

@@ -21,3 +21,28 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.brand-mark,.basket-icon{display:inline-grid;place-items:center;vertical-align:middle;background:#e65318;color:white;border-radius:12px;width:36px;height:36px;margin-right:10px}
+.basket-icon{display:block;margin:auto;background:#fff0e4;color:#cf4a12;padding:15px;width:62px;height:62px;border-radius:50%}
+.genie-panel,#basket>div{border-radius:20px;box-shadow:0 5px 24px #562e1509}
+.genie-panel{overflow:hidden}
+.genie-panel form{background:white}
+.genie-panel form input{height:46px;background:#faf9f6;border-radius:14px}
+.genie-panel form button{height:46px;border-radius:14px}
+.feast{padding:clamp(20px,3vw,36px);border-radius:16px;color:white;background:linear-gradient(90deg,#1c1713fc 0%,#201710db 34%,#29190810 95%),url('/src/assets/images/hero_indian_feast_1797832979351.jpg') center 52%/cover}
+.feast span{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#ffcc99;font-weight:700}
+.feast h2{font-size:clamp(29px,3.2vw,48px);font-weight:750;line-height:1.03;letter-spacing:-.035em;margin:12px 0;text-wrap:balance}
+.feast p{font-size:13px;color:#fff6ed}
+.flavours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.flavours button{border-radius:14px;border:1px solid #ede5de;overflow:hidden;text-align:left;transition:transform .18s}
+.flavours button:hover{transform:translateY(-3px);border-color:#e65318}
+.flavours img{width:100%;height:clamp(75px,12vh,135px);object-fit:cover}
+.flavours span,.picks{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.flavours span{padding:10px 13px;font-size:14px}
+.picks{margin:20px 0 10px;font-size:19px}
+.picks button,.usual,.flavours b{color:#b43e10;font-size:13px;font-weight:650}
+.usual{margin-top:14px}
+#basket{scroll-margin-top:125px}
+.basket-jump{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#22201b;color:white;z-index:25;white-space:nowrap;padding:11px 20px;border-radius:24px;font-weight:600;font-size:14px}
+@media(max-width:1023px){main:has(#basket){padding-bottom:80px}.basket-jump:has(+ main #basket:target){display:none}}
+@media(max-width:640px){header>div:first-child{gap:6px;padding-inline:12px}.brand-mark{width:30px;height:30px;margin-right:5px}main:has(#basket){padding:10px 8px 76px}.genie-panel>div:first-child{padding:10px;gap:7px}.genie-panel>div:first-child button,.genie-panel select{padding-inline:6px;font-size:11px}.genie-panel [data-testid=chat-feed]{padding:10px}.flavours{gap:6px}.flavours span{font-size:11px;padding:8px 3px;justify-content:center}.flavours b{display:none}.feast{padding:18px 14px}.feast p{font-size:11px}.genie-panel form{padding:8px}.genie-panel form input{font-size:16px}.genie-panel{height:calc(100dvh - 140px)}}

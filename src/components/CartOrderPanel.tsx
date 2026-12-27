@@ -150,12 +150,12 @@ export function CartOrderPanel({
     : -1;
 
   return (
-    <aside aria-label="Live cart and order status" className="space-y-4">
+    <aside id="basket" aria-label="Live cart and order status" className="space-y-4">
       {/* Live Cart Card */}
       <div className="rounded-xl border border-[#E5E1D8] bg-white p-5">
         <div className="flex items-center justify-between gap-3 border-b border-[#E5E1D8] pb-3.5">
           <div>
-            <h2 className="font-display text-base font-bold text-[#1A1816]">Live Cart</h2>
+            <h2 className="font-display text-base font-bold text-[#1A1816]">Your cart</h2>
             <p className="mt-0.5 text-xs text-[#6B655D] truncate max-w-[230px]">
               {cart?.restaurant_name
                 ? `${cart.restaurant_name} · ${cart.eta_minutes} min ETA`
@@ -186,10 +186,10 @@ export function CartOrderPanel({
 
         {!cart || cart.items.length === 0 ? (
           <div className="py-8 text-center">
-            <ShoppingBag className="mx-auto h-7 w-7 text-[#B0A99F]" />
+            <ShoppingBag className="basket-icon mx-auto" />
             <p className="mt-2.5 text-sm font-medium text-[#1A1816]">Your cart is empty</p>
             <p className="mt-1 text-xs text-[#6B655D]">
-              Ask Genie to pick dishes or add safe items from Browse Menu.
+              Pick a dish from the menu or ask Genie for a suggestion.
             </p>
           </div>
         ) : (
@@ -325,7 +325,7 @@ export function CartOrderPanel({
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] px-3 py-2 text-xs font-medium text-[#1A1816] hover:bg-[#F3F1EC]"
             >
               <Share2 className="h-3.5 w-3.5" />
-              <span>Start Group Order Link</span>
+              <span>Start a group order</span>
             </button>
           ) : (
             <div className="rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] p-3 space-y-2">

@@ -1,3 +1,4 @@
+import { ChefHat } from 'lucide-react';
 import type { UserProfile } from '../types';
 
 export type NavTab = 'chat' | 'browse' | 'orders' | 'profile';
@@ -34,7 +35,7 @@ export function TopBar({
           onClick={() => onSelectTab('chat')}
           className="font-display text-lg font-bold tracking-tight text-[#1A1816] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E85D04]"
         >
-          Twiggy Genie
+          <span className="brand-mark"><ChefHat size={21}/></span>Twiggy Genie
         </button>
 
         <nav
