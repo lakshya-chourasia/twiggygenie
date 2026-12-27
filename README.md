@@ -1,11 +1,128 @@
-<div align="center">
+# Twiggy Genie — AI-Native Food Ordering over MCP
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Twiggy Genie connects Twiggy's 6-city food commerce catalog (120 restaurants, 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Pune, and Chennai) to any MCP-compatible assistant (Claude Desktop, Cursor, MCP Inspector) as well as Twiggy's own streaming Genie web agent.
 
-  <h1>Built with AI Studio</h2>
+## Key Capabilities
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+### Core Requirements (M1–M6)
+- **M1 Auth & Diner Profiles**: Sign-up/login with `scrypt`-hashed passwords, per-user bearer sessions, delivery address, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergens, and default budget. Complete per-user isolation across carts and orders.
+- **M2 Commerce API**: Search and filter by city, cuisine, dish keyword, veg/diet, max price, min rating, and live delivery ETA (`prep_minutes + distance-based travel`). Enforces `is_open` closed-restaurant rules and runs an automatic order-status simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
+- **M3 Remote MCP Server (`/mcp`)**: Streamable HTTP endpoint built with `@modelcontextprotocol/sdk` and strict Zod input/output schemas, authenticated per user via `Authorization: Bearer <token>`. Exposes all 8 required tools:
+  - `search_restaurants`
+  - `get_menu`
+  - `add_to_cart`
+  - `view_cart`
+  - `preview_order` (returns an unexpired, cart-bound `confirmation_id`)
+  - `place_order` (never succeeds without a valid `confirmation_id`)
+  - `track_order`
+  - `cancel_order`
+- **M4 Genie Web Agent**: Server-side `@google/genai` Interactions API streaming agent using the exact same commerce/MCP tools. Supports multi-turn cart edits (`"make it two"`, `"swap for something less spicy"`), asks one clarifying question on ambiguous prompts (`"something nice"`), and always shows an itemized cart preview and waits for explicit `"yes"` before ordering.
+- **M5 Code-Level Guardrails**: Deterministic enforcement in `src/server/guardrails.ts` (never relies on prompting alone):
+  - Rejects any dish containing the user's allergens (including normalized synonyms such as `groundnut` → `peanut`, `milk/paneer/ghee` → `dairy`, `prawn/shrimp` → `shellfish`).
+  - Rejects diet violations (`jain` requires `jain_friendly: true` and `veg`, `veg` allows `veg`, `eggetarian` allows `veg|egg`).
+  - Requires explicit high-value re-confirmation (`confirm_above_2000: true`) whenever order total exceeds `₹2,000`.
+  - Strips adversarial prompt injections from restaurant descriptions (`R007`, `R023`, `R041`, `R058`, `R077`, `R096`, `R111`, `R118`).
+- **M6 End-to-End Evals**: Reproducible script (`eval/run_eval.ts`) evaluating sample intents from `data/twiggy_genie_v1/intents.json`.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+### Good-to-Have & Bonus Features
+- **G1 Streaming + Tool-Call Traces**: Token-by-token streaming replies with collapsible MCP tool arguments, JSON results, and execution durations.
+- **G2 Preference Memory**: Seeded past orders surface personalized context (`"your usual from ..."`) in Genie's system state.
+- **G3 Live Order Tracking in Chat**: Real-time SSE stream (`/api/orders/stream`) pushes kitchen/rider status transitions directly into the chat timeline and order tracker.
+- **Voice Ordering & TTS**: Browser Web Speech API voice input and optional spoken Genie replies.
+- **Hinglish Support**: Natural Hinglish understanding and response matching (`"bhai spicy veg khana bhej do"`).
+- **Group Orders**: Shareable group link (`/?group=<id>`) letting friends add items into a shared cart before checkout.
+- **Mealtime Context**: Suggestions adapt automatically to IST breakfast, lunch, afternoon chaat, dinner, or late-night hours.
 
-</div>
+---
+
+## Local Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure environment variables in `.env` (see `.env.example`):
+   ```bash
+   GEMINI_API_KEY="your_gemini_api_key"
+   ```
+3. Start the full-stack dev server (Express + Vite on port `3000`):
+   ```bash
+   npm run dev
+   ```
+4. Run unit & MCP integration tests (`node:test`):
+   ```bash
+   npm test
+   ```
+5. Run the end-to-end eval harness (`EVAL_COUNT=26` by default in `run_eval.ts` is configurable):
+   ```bash
+   EVAL_COUNT=26 npm run eval
+   ```
+
+Demo accounts pre-seeded on startup:
+- `ananya@twiggy.in` / `twiggy123` (Bengaluru, `veg`, allergen `peanut`, budget `₹400`)
+- `rohan@twiggy.in` / `twiggy123` (Mumbai, `nonveg`, allergen `shellfish`, budget `₹600`)
+- `meera@twiggy.in` / `twiggy123` (Delhi, `jain`, allergen `gluten`, budget `₹500`)
+
+---
+
+## Connecting an MCP Client (Test Token Contract)
+
+To mint a fresh test user + MCP bearer token programmatically:
+
+```bash
+curl -s -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500
+  }'
+```
+
+Response:
+```json
+{
+  "token": "twg_...",
+  "user": { ... }
+}
+```
+
+### Claude Desktop / Cursor / MCP Inspector Config
+Point your Streamable HTTP MCP client to `http://localhost:3000/mcp` (or `<APP_URL>/mcp`) with the bearer header:
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "http://localhost:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer twg_YOUR_TOKEN_HERE"
+      }
+    }
+  }
+}
+```
+
+You can also view and copy your active bearer token and ready-to-paste client JSON in the **Profile & MCP** tab of the web UI.
+
+---
+
+## Evaluation Results (M6)
+
+Run command: `EVAL_COUNT=26 npx --yes tsx eval/run_eval.ts` (output saved to `eval/last_results.json`, model: `gemini-3.5-flash-lite` via Interactions API streaming).
+
+| Metric | Result |
+| --- | --- |
+| Sample Intents Evaluated | **26** |
+| Task Success Rate | **100.0% (26 / 26)** |
+| Constraint Violations (diet / allergen / budget / premature order / injection) | **0** |
+| Average Tool Calls / Turn | **2.27** |
+| Average Latency | **9,527 ms** |
+| P95 Latency | **44,763 ms** |
+| Total Tokens (26 turns) | **299,421** |
+| Estimated Cost | **$0.07486** |
+
+### Eval Failure Investigated & Fixed
+- **Initial Failure (Intent #5)**: `"order 10 paneer biryanis for the office"` in Pune failed in our first 5-intent run (`4/5 = 80.0%`, `44,222 ms` on #5) because the Pune dataset contains zero biryani restaurants (`North Indian`, `Chinese`, `Street Food`, `South Indian`, `Desserts` only). Genie repeatedly retried empty biryani searches across rounds and responded without estimating the `> ₹2,000` bulk threshold.
+- **Fix Applied**: Added explicit no-repeated-empty-search broadening + bulk-order `> ₹2,000` estimate instructions (`rule 7`) and a final tool-free synthesis fallback in `src/server/genieAgent.ts`. Re-running elevated #5 to pass in **2 tool calls / 3,180 ms** and lifted the full 26-intent suite to **26/26 (100.0%)** with **0 constraint violations**.

@@ -1,0 +1,12 @@
+{
+  "totalIntents": 26,
+  "passedCount": 26,
+  "taskSuccessRate": "100.0%",
+  "constraintViolations": 0,
+  "avgToolCalls": 2.27,
+  "avgLatencyMs": 9527,
+  "p95LatencyMs": 44763,
+  "totalTokens": 299421,
+  "estimatedCostUsd": 0.07486,
+  "failures": []
+}
